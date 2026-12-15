@@ -16,7 +16,6 @@ export default async function Signin() {
       <p className="foot" style={{ paddingTop: 18 }}>
         By continuing you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy policy</Link>.
       </p>
-      <p className="tagline">Everyone’s still in your homeroom.</p>
     </Shell>
   );
 }

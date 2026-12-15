@@ -67,6 +67,17 @@ CREATE TABLE IF NOT EXISTS "events" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "faculty" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"place_id" uuid NOT NULL,
+	"user_id" uuid NOT NULL,
+	"title" text NOT NULL,
+	"years" text,
+	"verified_at" timestamp with time zone,
+	"verified_by" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "family" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -193,6 +204,7 @@ CREATE TABLE IF NOT EXISTS "posts" (
 	"who" text,
 	"poll" jsonb,
 	"event_id" uuid,
+	"topic_id" uuid,
 	"candles" integer DEFAULT 0 NOT NULL,
 	"removed_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
@@ -212,6 +224,36 @@ CREATE TABLE IF NOT EXISTS "reports" (
 	"user_id" uuid NOT NULL,
 	"reason" text NOT NULL,
 	"resolved_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "room_peers" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"room_id" uuid NOT NULL,
+	"user_id" uuid NOT NULL,
+	"name" text NOT NULL,
+	"joined_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_seen" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "room_signals" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"room_id" uuid NOT NULL,
+	"from_peer" uuid NOT NULL,
+	"to_peer" uuid NOT NULL,
+	"kind" text NOT NULL,
+	"data" jsonb NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "rooms" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"group_id" uuid,
+	"conversation_id" uuid,
+	"title" text NOT NULL,
+	"starts_at" timestamp with time zone,
+	"ended_at" timestamp with time zone,
+	"created_by" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -243,6 +285,16 @@ CREATE TABLE IF NOT EXISTS "sessions" (
 	"token_hash" text PRIMARY KEY NOT NULL,
 	"user_id" uuid NOT NULL,
 	"expires_at" timestamp with time zone NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "topics" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"group_id" uuid NOT NULL,
+	"title" text NOT NULL,
+	"about" text,
+	"pinned" boolean DEFAULT false NOT NULL,
+	"created_by" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -334,6 +386,18 @@ END $$;
 --> statement-breakpoint
 DO $$ BEGIN
  ALTER TABLE "events" ADD CONSTRAINT "events_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "faculty" ADD CONSTRAINT "faculty_place_id_places_id_fk" FOREIGN KEY ("place_id") REFERENCES "public"."places"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "faculty" ADD CONSTRAINT "faculty_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;
@@ -471,6 +535,36 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
+ ALTER TABLE "room_peers" ADD CONSTRAINT "room_peers_room_id_rooms_id_fk" FOREIGN KEY ("room_id") REFERENCES "public"."rooms"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "room_peers" ADD CONSTRAINT "room_peers_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "room_signals" ADD CONSTRAINT "room_signals_room_id_rooms_id_fk" FOREIGN KEY ("room_id") REFERENCES "public"."rooms"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "rooms" ADD CONSTRAINT "rooms_group_id_groups_id_fk" FOREIGN KEY ("group_id") REFERENCES "public"."groups"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "rooms" ADD CONSTRAINT "rooms_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
  ALTER TABLE "roster_names" ADD CONSTRAINT "roster_names_group_id_groups_id_fk" FOREIGN KEY ("group_id") REFERENCES "public"."groups"("id") ON DELETE cascade ON UPDATE no action;
 EXCEPTION
  WHEN duplicate_object THEN null;
@@ -501,6 +595,18 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
+ ALTER TABLE "topics" ADD CONSTRAINT "topics_group_id_groups_id_fk" FOREIGN KEY ("group_id") REFERENCES "public"."groups"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "topics" ADD CONSTRAINT "topics_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
  ALTER TABLE "votes" ADD CONSTRAINT "votes_post_id_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."posts"("id") ON DELETE cascade ON UPDATE no action;
 EXCEPTION
  WHEN duplicate_object THEN null;
@@ -517,6 +623,7 @@ CREATE INDEX IF NOT EXISTS "board_group_idx" ON "board_items" USING btree ("grou
 CREATE UNIQUE INDEX IF NOT EXISTS "conv_members_uq" ON "conv_members" USING btree ("conversation_id","user_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "conv_members_user_idx" ON "conv_members" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "crushes_uq" ON "crushes" USING btree ("from_id","to_id");--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "faculty_uq" ON "faculty" USING btree ("place_id","user_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "groups_place_idx" ON "groups" USING btree ("place_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "groups_parent_idx" ON "groups" USING btree ("parent_id");--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "groups_token_uq" ON "groups" USING btree ("invite_token");--> statement-breakpoint
@@ -532,6 +639,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS "place_admins_uq" ON "place_admins" USING btre
 CREATE INDEX IF NOT EXISTS "places_name_idx" ON "places" USING btree ("name");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "posts_group_idx" ON "posts" USING btree ("group_id","created_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "replies_post_idx" ON "replies" USING btree ("post_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "room_peers_room_idx" ON "room_peers" USING btree ("room_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "room_signals_to_idx" ON "room_signals" USING btree ("to_peer","created_at");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "rooms_group_idx" ON "rooms" USING btree ("group_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "rooms_conv_idx" ON "rooms" USING btree ("conversation_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "roster_group_idx" ON "roster_names" USING btree ("group_id");--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "rsvps_uq" ON "rsvps" USING btree ("event_id","user_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "topics_group_idx" ON "topics" USING btree ("group_id");--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "votes_uq" ON "votes" USING btree ("post_id","user_id");

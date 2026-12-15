@@ -8,8 +8,7 @@ export default async function Landing() {
   if (u?.profileDoneAt) redirect('/home');
   return (
     <Shell bare>
-      <div className="eyebrow">Who’s in your homeroom?</div>
-      <h1 className="t1">Everyone’s still in your homeroom.</h1>
+      <h1 className="t1">Who’s in your homeroom?</h1>
       <p className="sub">Rebuild your class, camp or team from the yearbook. Find the people you lost touch with, plan the reunion, and do business with people you’ve known forever.</p>
       <Link href="/signin" className="pri">Get started</Link>
       <Link href="/signin" className="sec-btn">Sign in</Link>

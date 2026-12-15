@@ -14,7 +14,6 @@ export default async function Invite({ params }: { params: Promise<{ token: stri
     );
   return (
     <Shell bare>
-      <div className="eyebrow">Who’s in your homeroom?</div>
       <h1 className="t1">{inv.by ? `${inv.by} invited you to ${inv.group.name}` : `Join ${inv.group.name}`}</h1>
       <p className="sub">{inv.note || 'Catch up with classmates, share an update, or see what everyone’s been talking about.'}</p>
       <CodeFlow purpose="invite" token={token} cta="Accept invitation" emailLabel="Your email address" />

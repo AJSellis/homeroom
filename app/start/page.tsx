@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
 import { Shell, Back } from '@/components/Shell';
 import { Submit } from '@/components/Submit';
 import { requireUser } from '@/lib/auth/session';
@@ -49,7 +49,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<SP
     );
 
   if (place) {
-    const tops = await d.select().from(schema.groups).where(and(eq(schema.groups.placeId, place.id), isNull(schema.groups.parentId))).orderBy(schema.groups.classYear);
+    const tops = await d.select().from(schema.groups).where(and(eq(schema.groups.placeId, place.id), isNull(schema.groups.parentId), ne(schema.groups.kind, 'course'))).orderBy(schema.groups.classYear);
     const rows = await Promise.all(tops.map(async (g) => ({ g, n: await memberCount(g.id), m: await membership(u.id, g.id) })));
     const year = Number(sp.year) || null;
     const hit = year ? rows.find((r) => r.g.classYear === year) : null;
@@ -97,6 +97,9 @@ export default async function Start({ searchParams }: { searchParams: Promise<SP
             <Submit>{place.kind === 'School' ? 'Find or start my class' : 'Start the group'}</Submit>
           </form>
         )}
+        <div className="sec"><h3>More at {place.short}</h3></div>
+        <Link className="row" href={`/faculty/${place.id}`}><b>Teachers and courses</b><span>Find the teachers you remember, or join a course they run</span></Link>
+        <Link className="row" href={`/school/${place.id}`}><b>Work at {place.short}?</b><span>Claim the school page</span></Link>
         <p className="foot">Groups are private. Only people you invite, or members approve, can see what’s inside.</p>
       </Shell>
     );

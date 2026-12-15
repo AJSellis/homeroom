@@ -83,7 +83,7 @@ export const placeAdmins = pgTable(
 );
 
 /** class = a class or cohort at a place; circle = inside any group; yearbook = from a yearbook page; teacher, family, cross = special */
-export const GROUP_KINDS = ['class', 'circle', 'yearbook', 'teacher', 'family', 'cross'] as const;
+export const GROUP_KINDS = ['class', 'circle', 'yearbook', 'teacher', 'family', 'cross', 'course'] as const;
 export const JOIN_RULES = ['match', 'admin', 'link'] as const;
 
 export const groups = pgTable(
@@ -175,6 +175,7 @@ export const posts = pgTable(
     who: text(),
     poll: jsonb().$type<string[]>(),
     eventId: uuid(),
+    topicId: uuid(),
     candles: integer().notNull().default(0),
     removedAt: ts(),
     createdAt: created(),
@@ -363,3 +364,79 @@ export const family = pgTable('family', {
   confirmedAt: ts(),
   createdAt: created(),
 });
+
+
+/* ---------- faculty and courses ---------- */
+/** A teacher, coach or counselor who worked at a place. Confirmed by a school admin or an alum's vouch. */
+export const faculty = pgTable(
+  'faculty',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    placeId: uuid().notNull().references(() => places.id, { onDelete: 'cascade' }),
+    userId: uuid().notNull().references(() => users.id, { onDelete: 'cascade' }),
+    title: text().notNull(),
+    years: text(),
+    verifiedAt: ts(),
+    verifiedBy: uuid(),
+    createdAt: created(),
+  },
+  (t) => [uniqueIndex('faculty_uq').on(t.placeId, t.userId)]
+);
+
+/* ---------- forums ---------- */
+export const topics = pgTable(
+  'topics',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    groupId: uuid().notNull().references(() => groups.id, { onDelete: 'cascade' }),
+    title: text().notNull(),
+    about: text(),
+    pinned: boolean().notNull().default(false),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: created(),
+  },
+  (t) => [index('topics_group_idx').on(t.groupId)]
+);
+
+/* ---------- video rooms (our own: peer-to-peer WebRTC, signaling through the database) ---------- */
+export const rooms = pgTable(
+  'rooms',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    groupId: uuid().references(() => groups.id, { onDelete: 'cascade' }),
+    conversationId: uuid(),
+    title: text().notNull(),
+    startsAt: ts(),
+    endedAt: ts(),
+    createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: created(),
+  },
+  (t) => [index('rooms_group_idx').on(t.groupId), index('rooms_conv_idx').on(t.conversationId)]
+);
+
+export const roomPeers = pgTable(
+  'room_peers',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    roomId: uuid().notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    userId: uuid().notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    joinedAt: created(),
+    lastSeen: created(),
+  },
+  (t) => [index('room_peers_room_idx').on(t.roomId)]
+);
+
+export const roomSignals = pgTable(
+  'room_signals',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    roomId: uuid().notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+    fromPeer: uuid().notNull(),
+    toPeer: uuid().notNull(),
+    kind: text().notNull(),
+    data: jsonb().$type<Record<string, unknown>>().notNull(),
+    createdAt: created(),
+  },
+  (t) => [index('room_signals_to_idx').on(t.toPeer, t.createdAt)]
+);

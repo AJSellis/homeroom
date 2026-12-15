@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { and, asc, desc, eq, gte, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { Shell } from '@/components/Shell';
 import { GroupHead } from '@/components/GroupHead';
 import { PostCard } from '@/components/PostCard';
@@ -8,6 +8,7 @@ import { requireUser } from '@/lib/auth/session';
 import { db, schema } from '@/lib/db';
 import { access, ago, fmtWhen, getGroup, money, recentPosts } from '@/lib/hr';
 import { createPost } from '@/lib/actions/content';
+import { createRoom, createTopic } from '@/lib/actions/faculty';
 import { requestJoin } from '@/lib/actions/groups';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +31,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
         ) : (
           <form action={requestJoin}>
             <input type="hidden" name="groupId" value={g.id} />
-            <p className="sub">{a.canJoin ? 'This circle is open to everyone in the group.' : 'This group is private. Ask to join and a member will approve you, or join right away if your name is in the yearbook.'}</p>
+            <p className="sub">{a.canJoin ? (g.kind === 'course' ? `Open to alumni of the school. Join to see the forum, sessions and live rooms.` : 'This circle is open to everyone in the group.') : 'This group is private. Ask to join and a member will approve you, or join right away if your name is in the yearbook.'}</p>
             <button className="pri">{a.canJoin ? 'Join' : 'Ask to join'}</button>
           </form>
         )}
@@ -98,6 +99,75 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
         </div>
         <Link className="pri" href={`/g/${g.id}/new?kind=event`}>Plan an event</Link>
         <Link className="sec-btn" href={`/g/${g.id}/new?kind=poll`}>Poll for a date</Link>
+      </>
+    );
+  } else if (t === 'forum') {
+    const ts = await d
+      .select({
+        t: schema.topics,
+        n: sql<number>`(select count(*)::int from posts p where p.topic_id = ${schema.topics.id} and p.removed_at is null)`,
+        last: sql<Date | null>`(select max(p.created_at) from posts p where p.topic_id = ${schema.topics.id} and p.removed_at is null)`,
+      })
+      .from(schema.topics)
+      .where(eq(schema.topics.groupId, g.id))
+      .orderBy(desc(schema.topics.pinned), asc(schema.topics.createdAt));
+    body = (
+      <>
+        <p style={{ color: 'var(--mute)', fontSize: 14 }}>Ongoing discussions by topic. Anyone in the group can start one.</p>
+        {ts.length ? (
+          ts.map(({ t: tp, n, last }) => (
+            <Link key={tp.id} href={`/g/${g.id}/forum/${tp.id}`} className="topic">
+              <div><b>{tp.pinned ? <i className="pin">Pinned</i> : null}{tp.title}</b>{tp.about ? <span>{tp.about}</span> : null}</div>
+              <em>{n} thread{n === 1 ? '' : 's'}{last ? <><br />{ago(last)}</> : null}</em>
+            </Link>
+          ))
+        ) : (
+          <div className="empty"><h3>No topics yet</h3><p>Start one: careers, parenting, the old neighborhood, whatever your group talks about.</p></div>
+        )}
+        <form action={createTopic} className="card">
+          <input type="hidden" name="groupId" value={g.id} />
+          <label className="fl" htmlFor="tt" style={{ marginTop: 0 }}>New topic</label>
+          <input className="field" id="tt" name="title" placeholder="e.g. Careers and job leads" />
+          <input className="field" name="about" aria-label="What it’s for (optional)" placeholder="What it’s for (optional)" style={{ marginTop: 8 }} />
+          <button className="sec-btn">Start topic</button>
+        </form>
+      </>
+    );
+  } else if (t === 'live') {
+    const soon = new Date(Date.now() + 15 * 60_000);
+    const rs = await d.select().from(schema.rooms).where(and(eq(schema.rooms.groupId, g.id), isNull(schema.rooms.endedAt))).orderBy(asc(schema.rooms.startsAt));
+    const live = rs.filter((r) => !r.startsAt || r.startsAt <= soon);
+    const later = rs.filter((r) => r.startsAt && r.startsAt > soon);
+    const here = live.length
+      ? await d.select({ roomId: schema.roomPeers.roomId, name: schema.roomPeers.name }).from(schema.roomPeers).where(and(inArray(schema.roomPeers.roomId, live.map((r) => r.id)), gte(schema.roomPeers.lastSeen, new Date(Date.now() - 12_000))))
+      : [];
+    body = (
+      <>
+        <p style={{ color: 'var(--mute)', fontSize: 14 }}>Video rooms for {g.kind === 'course' ? 'class sessions, office hours and study groups' : 'catch-ups, think tanks and reunion planning'}. Up to 8 on camera.</p>
+        {live.map((r) => {
+          const who = here.filter((h) => h.roomId === r.id);
+          return (
+            <Link key={r.id} href={`/room/${r.id}`} className="topic">
+              <div><b><i className="pin">Live</i>{r.title}</b><span>{who.length ? `${who.map((w) => w.name.split(' ')[0]).join(', ')} in the room` : 'No one in the room yet'}</span></div>
+              <em>Join</em>
+            </Link>
+          );
+        })}
+        {later.length ? <div className="sec"><h3>Coming up</h3></div> : null}
+        {later.map((r) => (
+          <Link key={r.id} href={`/room/${r.id}`} className="topic">
+            <div><b>{r.title}</b><span>{fmtWhen(r.startsAt!)}</span></div>
+          </Link>
+        ))}
+        {!rs.length ? <div className="empty"><h3>No rooms open</h3><p>Go live now, or schedule a session so everyone gets a reminder.</p></div> : null}
+        <form action={createRoom} className="card">
+          <input type="hidden" name="groupId" value={g.id} />
+          <label className="fl" htmlFor="rt" style={{ marginTop: 0 }}>Room name</label>
+          <input className="field" id="rt" name="title" placeholder={g.kind === 'course' ? 'e.g. Week 3: The Civil Rights Movement' : 'e.g. Reunion planning call'} />
+          <label className="fl" htmlFor="rw">When <span className="opt">(leave empty to go live now)</span></label>
+          <input className="field" id="rw" name="when" type="datetime-local" />
+          <button className="pri">Open room</button>
+        </form>
       </>
     );
   } else if (t === 'photos') {

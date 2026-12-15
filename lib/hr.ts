@@ -91,7 +91,27 @@ export async function access(user: User, g: Group) {
     const pm = await membership(user.id, g.parentId);
     canJoin = pm?.status === 'active';
   }
+  // Courses are open to anyone who belongs to a group at the same school.
+  if (!member && g.kind === 'course' && g.placeId && g.joinRule !== 'admin') canJoin = await belongsToPlace(user.id, g.placeId);
   return { m, member, admin, canView, canJoin, requested: m?.status === 'requested' };
+}
+
+export async function belongsToPlace(userId: string, placeId: string) {
+  const d = await db();
+  const [r] = await d
+    .select({ id: schema.memberships.groupId })
+    .from(schema.memberships)
+    .innerJoin(schema.groups, eq(schema.groups.id, schema.memberships.groupId))
+    .where(and(eq(schema.memberships.userId, userId), eq(schema.memberships.status, 'active'), eq(schema.groups.placeId, placeId)))
+    .limit(1);
+  return Boolean(r);
+}
+
+export async function facultyAt(userId: string, placeId: string | null) {
+  if (!placeId) return null;
+  const d = await db();
+  const [f] = await d.select().from(schema.faculty).where(and(eq(schema.faculty.userId, userId), eq(schema.faculty.placeId, placeId)));
+  return f ?? null;
 }
 
 export async function myGroupIds(userId: string): Promise<string[]> {
@@ -289,7 +309,7 @@ export async function recentPosts(groupId: string, limit = 40) {
     .select({ p: schema.posts, u: { id: schema.users.id, name: schema.users.name, photoId: schema.users.photoId } })
     .from(schema.posts)
     .leftJoin(schema.users, eq(schema.users.id, schema.posts.userId))
-    .where(and(eq(schema.posts.groupId, groupId), isNull(schema.posts.removedAt)))
+    .where(and(eq(schema.posts.groupId, groupId), isNull(schema.posts.removedAt), isNull(schema.posts.topicId)))
     .orderBy(desc(schema.posts.createdAt))
     .limit(limit);
 }

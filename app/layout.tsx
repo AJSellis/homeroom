@@ -2,7 +2,7 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Homeroom — Everyone’s still in your homeroom',
+  title: 'Homeroom — Who’s in your homeroom?',
   description: 'Rebuild your class, camp or team from the yearbook. Reconnect, plan the reunion, do business with people you’ve known forever.',
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffffff' };

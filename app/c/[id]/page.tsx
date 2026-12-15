@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/auth/session';
 import { db, schema } from '@/lib/db';
 import { ago, first } from '@/lib/hr';
 import { leaveChat, sendMessage } from '@/lib/actions/people';
+import { startCall } from '@/lib/actions/faculty';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,10 @@ export default async function Conversation({ params }: { params: Promise<{ id: s
           <h1 className="t1" style={{ fontSize: 30 }}>{c.kind === 'dm' ? other?.name || 'Former member' : c.title}</h1>
           <small>{c.kind === 'dm' ? other?.job || '' : `You, ${people.filter((p) => p.id !== u.id).map((p) => first(p.name)).join(', ')}`}</small>
         </div>
-        {c.kind === 'dm' && other ? <a className="lnk" href={`/u/${other.id}`} style={{ paddingTop: 8 }}>Profile</a> : null}
+        <div className="gl" style={{ paddingTop: 8 }}>
+          <form action={startCall}><input type="hidden" name="conversationId" value={id} /><button className="lnk">Video call</button></form>
+          {c.kind === 'dm' && other ? <a className="lnk" href={`/u/${other.id}`}>Profile</a> : null}
+        </div>
       </div>
       {c.origin ? <small style={{ color: 'var(--mute)' }}>{c.origin}</small> : null}
       <div className="bub">

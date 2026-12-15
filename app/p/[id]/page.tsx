@@ -34,7 +34,7 @@ export default async function Thread({ params, searchParams }: { params: Promise
   const hid = <input type="hidden" name="postId" value={id} />;
   return (
     <Shell>
-      <Back href={`/g/${g.id}`}>{g.name}</Back>
+      <Back href={row.p.topicId ? `/g/${g.id}/forum/${row.p.topicId}` : `/g/${g.id}`}>{row.p.topicId ? `${g.name} forum` : g.name}</Back>
       {memorial ? <div className="eyebrow">In memory</div> : null}
       <h1 className="t1">{memorial ? row.p.who : row.p.title || 'Post'}</h1>
       {sp.m ? <div className="ok">{sp.m}</div> : null}

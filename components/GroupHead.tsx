@@ -7,7 +7,9 @@ export async function GroupHead({ g, admin, member, tab, me }: { g: Group; admin
   const circles = kids.filter((k) => k.kind !== 'yearbook' && (k.count >= 3 || k.createdBy === me));
   const yearbook = kids.filter((k) => k.kind === 'yearbook');
   const sub =
-    g.kind === 'yearbook'
+    g.kind === 'course'
+      ? `Course${place ? ` • ${place.short}` : ''}${g.hourWhen ? ` • ${g.hourWhen}` : ''}`
+      : g.kind === 'yearbook'
       ? `From the yearbook${g.yearbookPage ? `, page ${g.yearbookPage}` : ''}`
       : g.parentId
         ? `Circle in ${parent?.name ?? 'a group'}`
@@ -29,19 +31,21 @@ export async function GroupHead({ g, admin, member, tab, me }: { g: Group; admin
             {!g.parentId ? <Link className="lnk" href={`/g/${g.id}/invite`}>Invite</Link> : null}
             <Link className="lnk" href={`/g/${g.id}/members`}>Members</Link>
             {admin ? <Link className="lnk" href={`/g/${g.id}/admin`}>Admin</Link> : null}
+            {place && !g.parentId ? <Link className="lnk" href={`/faculty/${place.id}`}>Teachers</Link> : null}
           </div>
         ) : null}
       </div>
+      {g.kind === 'course' && g.about ? <p style={{ margin: '12px 0 0', whiteSpace: 'pre-line' }}>{g.about}</p> : null}
       {member ? (
         <>
-          <div className="lbl">Circles in this {g.parentId ? 'circle' : 'group'}</div>
+          <div className="lbl">{g.kind === 'course' ? 'Study groups' : `Circles in this ${g.parentId ? 'circle' : 'group'}`}</div>
           <div className="circles">
             {circles.map((c) => (
               <Link key={c.id} href={`/g/${c.id}`}><b>{c.name}</b> {c.count}{c.count < 3 ? ' · forming' : ''}</Link>
             ))}
-            <Link className="add" href={`/g/${g.id}/circle`}>+ Start a circle</Link>
+            <Link className="add" href={`/g/${g.id}/circle`}>{g.kind === 'course' ? '+ Start a study group' : '+ Start a circle'}</Link>
           </div>
-          {!g.parentId ? (
+          {!g.parentId && g.kind !== 'course' ? (
             <>
               <div className="lbl">From the yearbook</div>
               <div className="circles">
@@ -52,7 +56,7 @@ export async function GroupHead({ g, admin, member, tab, me }: { g: Group; admin
               </div>
             </>
           ) : null}
-          {g.hourWhen ? (
+          {g.hourWhen && g.kind !== 'course' ? (
             <div className="notice" style={{ marginTop: 14 }}>
               <b>Homeroom hour</b>
               <span>{g.hourWhen}. A weekly drop-in call. We’ll remind you 10 minutes before.</span>
@@ -65,6 +69,8 @@ export async function GroupHead({ g, admin, member, tab, me }: { g: Group; admin
                 ['board', 'Board'],
                 ['events', 'Events'],
                 ['photos', 'Photos'],
+                ['forum', 'Forum'],
+                ['live', 'Live'],
               ].map(([k, l]) => (
                 <Link key={k} href={`/g/${g.id}${k ? `?t=${k}` : ''}`} className={tab === (k || 'talk') ? 'on' : ''}>{l}</Link>
               ))}
