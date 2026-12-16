@@ -130,3 +130,4 @@ select.field{appearance:auto}
 .topic span{display:block;color:var(--mute);font-size:14px;margin-top:2px}
 .topic em{font-style:normal;color:var(--mute);font-size:13px;text-align:right}
 .pin{color:var(--red);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-right:6px}
+.row .badge{color:#fff;display:inline-block;margin:0;font-size:11px}
