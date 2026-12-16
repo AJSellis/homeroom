@@ -16,7 +16,7 @@ export default async function Landing() {
       </p>
       <div className="h3">How it works</div>
       <div className="row"><b>🏫 Find your school, camp or team</b></div>
-      <div className="row"><b>📖 Upload your yearbook</b></div>
+      <div className="row"><b>📖 Join your class, or start it from the yearbook</b></div>
       <div className="row"><b>👋 Reconnect with your people</b></div>
     </Shell>
   );
