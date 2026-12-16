@@ -9,16 +9,15 @@ export default async function Landing() {
   return (
     <Shell bare>
       <h1 className="t1">Who’s in your homeroom?</h1>
-      <p className="sub">Rebuild your class, camp or team from the yearbook. Find the people you lost touch with, plan the reunion, and do business with people you’ve known forever.</p>
+      <p className="sub">Bring your class, camp or team back together.</p>
       <Link href="/signin" className="pri">Get started</Link>
-      <Link href="/signin" className="sec-btn">Sign in</Link>
-      <div className="h3">How it works</div>
-      <div className="row"><b>Find your school, camp or team</b><span>Every place shows its town, so you join the right one.</span></div>
-      <div className="row"><b>Add the yearbook</b><span>Photograph the pages or paste the names. We find who’s already here.</span></div>
-      <div className="row"><b>Invite your class</b><span>Every invitation comes from a classmate. We never scrape or buy lists.</span></div>
-      <p className="foot">
-        <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link>
+      <p style={{ textAlign: 'center', margin: '16px 0 0' }}>
+        Already a member? <Link href="/signin" className="lnk">Sign in</Link>
       </p>
+      <div className="h3">How it works</div>
+      <div className="row"><b>🏫 Find your school, camp or team</b></div>
+      <div className="row"><b>📖 Upload your yearbook</b></div>
+      <div className="row"><b>👋 Reconnect with your people</b></div>
     </Shell>
   );
 }
